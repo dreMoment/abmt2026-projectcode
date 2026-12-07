@@ -25,8 +25,9 @@ import com.google.inject.Inject;
  * It uses every term of the bike utility, with travel time taken from the
  * shared bike leg only. Walking to and from the stations is valued like walk
  * travel time. An additional constant (publibike.alpha_u) is zero until
- * calibrated. The PubliBike member fare (one tariff weighted over the
- * subscription types, see SwissCostParameters) enters like car and pt costs.
+ * calibrated. The PubliBike member fare (BusinessBike and B-Fit e-bike
+ * tariffs weighted by their share of rides, see SwissCostParameters) enters
+ * like car and pt costs.
  */
 public class SwissPubliBikeUtilityEstimator extends SwissBikeDetailedUtilityEstimator {
 	private final SwissCmdpModeParameters parameters;
@@ -42,11 +43,27 @@ public class SwissPubliBikeUtilityEstimator extends SwissBikeDetailedUtilityEsti
 		this.personPredictor = personPredictor;
 	}
 
-	/** Fare for a rental of the given duration: base fare, then every started minute, capped. */
-	static public double calculateFare_CHF(SwissCostParameters costParameters, double rideTime_min) {
-		double extraMinutes = Math.max(0.0, Math.ceil(rideTime_min - costParameters.publibikeIncludedMinutes));
-		double fare = costParameters.publibikeBaseFare_CHF + extraMinutes * costParameters.publibikeExtraMinute_CHF;
+	/** BusinessBike e-bike fare: free minutes, then every started minute, capped. */
+	static public double calculateBusinessBikeFare_CHF(SwissCostParameters costParameters, double rideTime_min) {
+		double extraMinutes = Math.max(0.0, Math.ceil(rideTime_min - costParameters.publibikeBusinessBikeFreeMinutes));
+		return Math.min(extraMinutes * costParameters.publibikeExtraMinute_CHF, costParameters.publibikeMaximum_CHF);
+	}
+
+	/** B-Fit e-bike fare: one price for the first 15 min, another for the next 15, then every started minute, capped. */
+	static public double calculateBFitFare_CHF(SwissCostParameters costParameters, double rideTime_min) {
+		double fare = costParameters.publibikeBFitFirst15min_CHF;
+		if (rideTime_min > 15.0) {
+			fare += costParameters.publibikeBFitSecond15min_CHF;
+		}
+		fare += Math.max(0.0, Math.ceil(rideTime_min - 30.0)) * costParameters.publibikeExtraMinute_CHF;
 		return Math.min(fare, costParameters.publibikeMaximum_CHF);
+	}
+
+	/** Member fare for a rental of the given duration: BusinessBike and B-Fit weighted by their share of rides. */
+	static public double calculateFare_CHF(SwissCostParameters costParameters, double rideTime_min) {
+		double share = costParameters.publibikeBusinessBikeShare;
+		return share * calculateBusinessBikeFare_CHF(costParameters, rideTime_min)
+				+ (1.0 - share) * calculateBFitFare_CHF(costParameters, rideTime_min);
 	}
 
 	@Override

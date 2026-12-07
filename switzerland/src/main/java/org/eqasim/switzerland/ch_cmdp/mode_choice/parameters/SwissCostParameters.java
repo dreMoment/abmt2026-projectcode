@@ -16,9 +16,11 @@ public class SwissCostParameters implements ParameterDefinition {
 
 	public double ptRegionalRadius_km = 0.0;
 
-	// PubliBike fare per ride: a base fare for the first minutes, then a price per minute, capped
-	public double publibikeBaseFare_CHF = 0.0;
-	public double publibikeIncludedMinutes = 0.0;
+	// PubliBike member fare per ride: a weighted mix of the BusinessBike and B-Fit e-bike tariffs
+	public double publibikeBusinessBikeShare = 0.0;
+	public double publibikeBusinessBikeFreeMinutes = 0.0;
+	public double publibikeBFitFirst15min_CHF = 0.0;
+	public double publibikeBFitSecond15min_CHF = 0.0;
 	public double publibikeExtraMinute_CHF = 0.0;
 	public double publibikeMaximum_CHF = 0.0;
 
@@ -37,15 +39,19 @@ public class SwissCostParameters implements ParameterDefinition {
 
 		parameters.ptRegionalRadius_km = 10.0;
 
-		// PubliBike: one subscription with one fare per ride, following Schütze (2023, ETH master
-		// thesis, PubliBike in Zurich, Table 1). The three tariffs (e-bike prices, annual fees not
-		// counted) are weighted by their share of rides in Zurich: BusinessBike 76% (CHF 0 base,
-		// max 40), B-Fit 15.5% (CHF 3.50 base, max 48), B-Quick 8.5% (CHF 5.50 base, max 48).
-		// The base fare covers the first 30 minutes, then all charge CHF 0.10 per minute.
-		parameters.publibikeBaseFare_CHF = 0.76 * 0.0 + 0.155 * 3.50 + 0.085 * 5.50; // 1.01
-		parameters.publibikeIncludedMinutes = 30.0;
-		parameters.publibikeExtraMinute_CHF = 0.10;
-		parameters.publibikeMaximum_CHF = 0.76 * 40.0 + 0.155 * 48.0 + 0.085 * 48.0; // 41.92
+		// PubliBike members (2026 e-bike tariffs, annual fees not counted). Each ride pays the
+		// BusinessBike or the B-Fit Local Zurich tariff, weighted by their share of Zurich rides in
+		// Schütze (2023, ETH master thesis, Table 1): BusinessBike 76%, B-Fit 15.5%, so
+		// 76 / (76 + 15.5) = 83.1% BusinessBike once pay-per-ride (B-Quick) rides are left out.
+		// BusinessBike: first 15 min free, then CHF 0.20 per started minute (assumed, not published).
+		// B-Fit: CHF 2 for the first 15 min, CHF 1 for the next 15 min, then CHF 0.20 per minute.
+		// Both are capped at CHF 48 per 24 h.
+		parameters.publibikeBusinessBikeShare = 76.0 / (76.0 + 15.5);
+		parameters.publibikeBusinessBikeFreeMinutes = 15.0;
+		parameters.publibikeBFitFirst15min_CHF = 2.0;
+		parameters.publibikeBFitSecond15min_CHF = 1.0;
+		parameters.publibikeExtraMinute_CHF = 0.20;
+		parameters.publibikeMaximum_CHF = 48.0;
 
 		return parameters;
 	}
