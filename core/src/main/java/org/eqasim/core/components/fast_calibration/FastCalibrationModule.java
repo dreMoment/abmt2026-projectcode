@@ -43,6 +43,8 @@ public class FastCalibrationModule extends AbstractEqasimExtension {
         );
         boolean isActivated = calConfig.isActivate();
         List<String> modesToCalibrate = calConfig.getCalibratedModes();
-        return new AlphaCalibrator(scenario,outputHierarchy,modeParameters,tripListConverter,targetModeShares, calConfig.getTripsPerDayMap(), modesToCalibrate, beta, isActivated, eqasimConfigGroup);
+        AlphaCalibrator calibrator = new AlphaCalibrator(scenario,outputHierarchy,modeParameters,tripListConverter,targetModeShares, calConfig.getTripsPerDayMap(), modesToCalibrate, beta, isActivated, eqasimConfigGroup);
+        calibrator.setTripsPerDayFilter(calConfig);
+        return calibrator;
     }
 }

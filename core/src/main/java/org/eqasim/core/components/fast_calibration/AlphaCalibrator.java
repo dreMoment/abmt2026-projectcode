@@ -47,6 +47,12 @@ public class AlphaCalibrator implements FastCalibration {
     private int replannedTripsCount = 0;
     private int changedUtilityCount = 0;
 
+    // Filter for the trips of modes with a count target (see AlphaCalibratorConfig.tripsPerDayLegMode)
+    private String countLegMode = "";
+    private double countEarliestDeparture = 0.0;
+    private double countLatestDeparture = Double.POSITIVE_INFINITY;
+    private double countMaxLegTravelTime = Double.POSITIVE_INFINITY;
+
 
     // Output and mode choice
     private final OutputDirectoryHierarchy outputHierarchy;
@@ -101,6 +107,21 @@ public class AlphaCalibrator implements FastCalibration {
             // if the calibration is activated, check the target mode shares and reset the plans creation flag
             checkTargetModeShares();
             resetPlansCreationFlag();
+        }
+    }
+
+    /**
+     * Counts a trip of a mode with a count target only if its leg of the configured leg mode passes the departure
+     * window and the maximum travel time, so that the simulated share matches the definition of the observed count.
+     */
+    public void setTripsPerDayFilter(AlphaCalibratorConfig config) {
+        this.countLegMode = config.getTripsPerDayLegMode();
+        this.countEarliestDeparture = config.getTripsPerDayEarliestDeparture();
+        this.countLatestDeparture = config.getTripsPerDayLatestDeparture();
+        this.countMaxLegTravelTime = config.getTripsPerDayMaxLegTravelTime();
+        if (!countLegMode.isEmpty()) {
+            logger.info(String.format(Locale.ROOT, "Count targets %s: only trips whose %s leg departs in [%.0f, %.0f) s and takes at most %.0f s",
+                    targetTripsPerDay.keySet(), countLegMode, countEarliestDeparture, countLatestDeparture, countMaxLegTravelTime));
         }
     }
 
@@ -223,6 +244,20 @@ public class AlphaCalibrator implements FastCalibration {
         return AlphaCalibrationUtils.isConsideredTrip(trip) && consideredModes.contains(trip.getInitialMode()) && !sameLocation;
     }
 
+    /** Applies the count filter to trips of modes with a count target; every other trip passes. */
+    private boolean passesCountFilter(DiscreteModeChoiceTrip trip, String mode, Map<String, int[]> countFilter) {
+        if (countLegMode.isEmpty() || !targetTripsPerDay.containsKey(mode)) {
+            return true;
+        }
+        int[] c = countFilter.computeIfAbsent(mode, k -> new int[3]);
+        switch (AlphaCalibrationUtils.filterLeg(trip.getInitialElements(), countLegMode,
+                countEarliestDeparture, countLatestDeparture, countMaxLegTravelTime)) {
+            case KEPT -> { c[0]++; return true; }
+            case DROPPED -> { c[1]++; return false; }
+            default -> { c[2]++; return true; }
+        }
+    }
+
     private boolean usesPtReference() {
         return modesToCalibrate.contains(TransportMode.pt);
     }
@@ -234,6 +269,8 @@ public class AlphaCalibrator implements FastCalibration {
     private Map<String, Double> computeModeSharesFromPlans(){
         Map<String, Double> estimatedShares = new HashMap<>();
         replannedTripsCount = 0; // Reset the count of replanned plans
+        int totalCounted = 0;
+        Map<String, int[]> countFilter = new TreeMap<>(); // mode -> kept, dropped, no timing
         for (Person person : scenario.getPopulation().getPersons().values()) {
             if (NotConsideredPerson(person)) {
                 continue; // Skip cross-border and freight agents
@@ -249,7 +286,12 @@ public class AlphaCalibrator implements FastCalibration {
                     String mode = trip.getInitialMode();
                     // only consider trips with considered modes and different locations
                     if (isCountedTrip(trip)) {
-                        estimatedShares.put(mode, estimatedShares.getOrDefault(mode, 0.0) + 1.0);
+                        // every counted trip enters the total, as in the target share; a trip of a count mode
+                        // enters its mode only if it matches the definition of the observed count
+                        if (passesCountFilter(trip, mode, countFilter)) {
+                            estimatedShares.put(mode, estimatedShares.getOrDefault(mode, 0.0) + 1.0);
+                        }
+                        totalCounted += 1;
                         tripIdx.add(trip.getIndex());
                         replannedTripsCount += 1; // Count the number of replanned plans
                     }
@@ -258,8 +300,15 @@ public class AlphaCalibrator implements FastCalibration {
             }
         }
 
+        for (Map.Entry<String, int[]> entry : countFilter.entrySet()) {
+            int[] c = entry.getValue();
+            int all = c[0] + c[1] + c[2];
+            logger.info(String.format(Locale.ROOT, "Count filter %s: %d of %d replanned trips kept (%.1f%%), %d outside the %s window, %d without leg timing (kept)",
+                    entry.getKey(), c[0] + c[2], all, all > 0 ? 100.0 * (c[0] + c[2]) / all : 0.0, c[1], countLegMode, c[2]));
+        }
+
         // Normalize the shares
-        double total = estimatedShares.values().stream().mapToDouble(Double::doubleValue).sum()+1e-10; // Avoid division by zero
+        double total = totalCounted + 1e-10; // Avoid division by zero
         for (String mode : estimatedShares.keySet()) {
             double share = estimatedShares.get(mode) / total;
             estimatedShares.put(mode, share);

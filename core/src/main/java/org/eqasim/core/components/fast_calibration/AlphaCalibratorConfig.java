@@ -21,6 +21,10 @@ public class AlphaCalibratorConfig extends ReflectiveConfigGroup {
     static private final String LEVEL = "level";
     static private final String CALIBRATED_MODES = "calibratedModes";
     static private final String TRIPS_PER_DAY = "tripsPerDay";
+    static private final String TRIPS_PER_DAY_LEG_MODE = "tripsPerDayLegMode";
+    static private final String TRIPS_PER_DAY_EARLIEST_DEPARTURE = "tripsPerDayEarliestDeparture";
+    static private final String TRIPS_PER_DAY_LATEST_DEPARTURE = "tripsPerDayLatestDeparture";
+    static private final String TRIPS_PER_DAY_MAX_LEG_TRAVEL_TIME = "tripsPerDayMaxLegTravelTime";
 
     private boolean activate = false;
     private double beta = 0.3;
@@ -33,6 +37,10 @@ public class AlphaCalibratorConfig extends ReflectiveConfigGroup {
     private String level = "global";
     private String calibratedModes = "car,pt,walk,bike,car_passenger";
     private String tripsPerDay = "";
+    private String tripsPerDayLegMode = "";
+    private double tripsPerDayEarliestDeparture = 0.0;
+    private double tripsPerDayLatestDeparture = Double.POSITIVE_INFINITY;
+    private double tripsPerDayMaxLegTravelTime = Double.POSITIVE_INFINITY;
 
     public AlphaCalibratorConfig() {
         super(GROUP_NAME);
@@ -56,7 +64,50 @@ public class AlphaCalibratorConfig extends ReflectiveConfigGroup {
         map.put(TRIPS_PER_DAY, "Targets given as observed trips per day of the full population instead of a share, as " +
                 "comma-separated mode:trips (e.g. sharing_publibike:5629). Each iteration, they are turned into a share " +
                 "using eqasim.sampleSize and the considered trips of the selected plans (only used by the global level)");
+        map.put(TRIPS_PER_DAY_LEG_MODE, "Leg mode that filters the trips of the tripsPerDay modes, so that they match the " +
+                "definition of the observed count (e.g. publibike). Only trips whose first leg of this mode departs " +
+                "within the departure window and takes at most the maximum travel time count towards the simulated " +
+                "share. Empty (default): every trip counts");
+        map.put(TRIPS_PER_DAY_EARLIEST_DEPARTURE, "Earliest departure of the filtered leg in seconds after midnight (inclusive, default 0)");
+        map.put(TRIPS_PER_DAY_LATEST_DEPARTURE, "Latest departure of the filtered leg in seconds after midnight (exclusive, default Infinity)");
+        map.put(TRIPS_PER_DAY_MAX_LEG_TRAVEL_TIME, "Maximum travel time of the filtered leg in seconds (inclusive, default Infinity)");
         return map;
+    }
+
+    @StringGetter(TRIPS_PER_DAY_LEG_MODE)
+    public String getTripsPerDayLegMode() {
+        return tripsPerDayLegMode;
+    }
+    @StringSetter(TRIPS_PER_DAY_LEG_MODE)
+    public void setTripsPerDayLegMode(String tripsPerDayLegMode) {
+        this.tripsPerDayLegMode = tripsPerDayLegMode == null ? "" : tripsPerDayLegMode.trim();
+    }
+
+    @StringGetter(TRIPS_PER_DAY_EARLIEST_DEPARTURE)
+    public double getTripsPerDayEarliestDeparture() {
+        return tripsPerDayEarliestDeparture;
+    }
+    @StringSetter(TRIPS_PER_DAY_EARLIEST_DEPARTURE)
+    public void setTripsPerDayEarliestDeparture(double tripsPerDayEarliestDeparture) {
+        this.tripsPerDayEarliestDeparture = tripsPerDayEarliestDeparture;
+    }
+
+    @StringGetter(TRIPS_PER_DAY_LATEST_DEPARTURE)
+    public double getTripsPerDayLatestDeparture() {
+        return tripsPerDayLatestDeparture;
+    }
+    @StringSetter(TRIPS_PER_DAY_LATEST_DEPARTURE)
+    public void setTripsPerDayLatestDeparture(double tripsPerDayLatestDeparture) {
+        this.tripsPerDayLatestDeparture = tripsPerDayLatestDeparture;
+    }
+
+    @StringGetter(TRIPS_PER_DAY_MAX_LEG_TRAVEL_TIME)
+    public double getTripsPerDayMaxLegTravelTime() {
+        return tripsPerDayMaxLegTravelTime;
+    }
+    @StringSetter(TRIPS_PER_DAY_MAX_LEG_TRAVEL_TIME)
+    public void setTripsPerDayMaxLegTravelTime(double tripsPerDayMaxLegTravelTime) {
+        this.tripsPerDayMaxLegTravelTime = tripsPerDayMaxLegTravelTime;
     }
 
     @StringGetter(CALIBRATED_MODES)

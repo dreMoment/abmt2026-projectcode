@@ -247,7 +247,9 @@ public class SwissModeChoiceModule extends AbstractEqasimExtension {
 		);
 		boolean isActivated = calConfig.isActivate();
 		List<String> modesToCalibrate = calConfig.getCalibratedModes();
-		return new GlobalAlphaCalibrator(scenario,outputHierarchy,modeParameters,tripListConverter,targetModeShares, calConfig.getTripsPerDayMap(), modesToCalibrate, beta, isActivated, eqasimConfigGroup);
+		GlobalAlphaCalibrator calibrator = new GlobalAlphaCalibrator(scenario,outputHierarchy,modeParameters,tripListConverter,targetModeShares, calConfig.getTripsPerDayMap(), modesToCalibrate, beta, isActivated, eqasimConfigGroup);
+		calibrator.setTripsPerDayFilter(calConfig);
+		return calibrator;
 	}
 
 	@Provides
