@@ -31,8 +31,8 @@ import org.matsim.api.core.v01.population.Population;
  * education attribute. {@link Profile#COMMUTER_INCOME} also weights the draw by
  * the household income per capita.
  *
- * Municipality types of the population: "urbancore" and "urban" count as
- * urban, "suburban" as intermediate, "rural" as rural. Persons without a home
+ * Municipality types of the population: "urbancore" counts as urban,
+ * "urban" and "suburban" as intermediate, "rural" as rural. Persons without a home
  * municipality type (e.g. agents living outside the scenario area) and freight
  * agents are not members.
  *
@@ -143,8 +143,8 @@ public final class PubliBikeMembership {
 		}
 
 		return switch (municipalityType.toString().toLowerCase()) {
-		case "urbancore", "urban" -> Area.URBAN;
-		case "suburban" -> Area.INTERMEDIATE;
+		case "urbancore" -> Area.URBAN;
+		case "suburban", "urban" -> Area.INTERMEDIATE;
 		case "rural" -> Area.RURAL;
 		default -> null;
 		};

@@ -59,7 +59,7 @@ public class TestPubliBikeMembership {
 	@Test
 	public void eachAreaGetsRateTimesAdultsMembersAged16To65() {
 		Population population = PopulationUtils.createPopulation(ConfigUtils.createConfig());
-		Map<String, Double> rates = Map.of("urban", 0.020, "suburban", 0.009, "rural", 0.005);
+		Map<String, Double> rates = Map.of("urbancore", 0.020, "suburban", 0.009, "rural", 0.005);
 		int perAgeAndArea = 50000;
 		int index = 0;
 
@@ -94,10 +94,10 @@ public class TestPubliBikeMembership {
 		PubliBikeMembership.Rates rates = new PubliBikeMembership.Rates();
 		rates.urban = 1.0;
 
-		Person age15 = addPerson(population, 0, 15, "urban");
-		Person age16 = addPerson(population, 1, 16, "urban");
-		Person age65 = addPerson(population, 2, 65, "urban");
-		Person age66 = addPerson(population, 3, 66, "urban");
+		Person age15 = addPerson(population, 0, 15, "urbancore");
+		Person age16 = addPerson(population, 1, 16, "urbancore");
+		Person age65 = addPerson(population, 2, 65, "urbancore");
+		Person age66 = addPerson(population, 3, 66, "urbancore");
 
 		PubliBikeMembership.assign(population, rates, 0);
 
@@ -115,7 +115,7 @@ public class TestPubliBikeMembership {
 
 		Person urban = addPerson(population, 0, 30, "urbancore");
 		Person noType = addPerson(population, 1, 30, null);
-		Person freight = addPerson(population, 2, 30, "urban");
+		Person freight = addPerson(population, 2, 30, "urbancore");
 		freight.getAttributes().putAttribute("isFreight", true);
 
 		PubliBikeMembership.assign(population, rates, 0);
@@ -131,8 +131,8 @@ public class TestPubliBikeMembership {
 		Population second = PopulationUtils.createPopulation(ConfigUtils.createConfig());
 
 		for (int i = 0; i < 5000; i++) {
-			addPerson(first, i, 30, "urban");
-			addPerson(second, i, 30, "urban");
+			addPerson(first, i, 30, "urbancore");
+			addPerson(second, i, 30, "urbancore");
 		}
 
 		PubliBikeMembership.assign(first, new PubliBikeMembership.Rates(), 42);
@@ -157,13 +157,13 @@ public class TestPubliBikeMembership {
 		PubliBikeMembership.Rates rates = new PubliBikeMembership.Rates();
 		rates.urban = 1.0;
 
-		Person worker = addCommuter(population, 0, 30, "urban", "work");
-		Person student = addCommuter(population, 1, 18, "urban", "education");
-		Person age45 = addCommuter(population, 2, 45, "urban", "work");
-		Person age17 = addCommuter(population, 3, 17, "urban", "education");
-		Person age46 = addCommuter(population, 4, 46, "urban", "work");
-		Person shopper = addCommuter(population, 5, 30, "urban", "shop");
-		Person stayAtHome = addPerson(population, 6, 30, "urban");
+		Person worker = addCommuter(population, 0, 30, "urbancore", "work");
+		Person student = addCommuter(population, 1, 18, "urbancore", "education");
+		Person age45 = addCommuter(population, 2, 45, "urbancore", "work");
+		Person age17 = addCommuter(population, 3, 17, "urbancore", "education");
+		Person age46 = addCommuter(population, 4, 46, "urbancore", "work");
+		Person shopper = addCommuter(population, 5, 30, "urbancore", "shop");
+		Person stayAtHome = addPerson(population, 6, 30, "urbancore");
 
 		PubliBikeMembership.assign(population, rates, PubliBikeMembership.Profile.COMMUTER, 0);
 
@@ -183,13 +183,13 @@ public class TestPubliBikeMembership {
 
 		// 100000 adults, of which 20000 are eligible commuters
 		for (int i = 0; i < 20000; i++) {
-			addCommuter(population, index++, 30, "urban", "work");
+			addCommuter(population, index++, 30, "urbancore", "work");
 		}
 		for (int i = 0; i < 40000; i++) {
-			addCommuter(population, index++, 60, "urban", "work");
+			addCommuter(population, index++, 60, "urbancore", "work");
 		}
 		for (int i = 0; i < 40000; i++) {
-			addPerson(population, index++, 30, "urban");
+			addPerson(population, index++, 30, "urbancore");
 		}
 
 		PubliBikeMembership.assign(population, new PubliBikeMembership.Rates(), PubliBikeMembership.Profile.COMMUTER,
@@ -197,7 +197,7 @@ public class TestPubliBikeMembership {
 
 		// 2% of 100000 adults = 2000, all among the 20000 commuters aged 30
 		assertEquals(2000.0, countMembers(population), 200.0);
-		assertEquals(countMembers(population), countMembers(population, 30, 30, "urban"));
+		assertEquals(countMembers(population), countMembers(population, 30, 30, "urbancore"));
 		assertEquals(0, population.getPersons().values().stream()
 				.filter(p -> !PubliBikeMembership.hasWorkOrEducation(p)).filter(PubliBikeMembership::isMember)
 				.count());
@@ -209,9 +209,9 @@ public class TestPubliBikeMembership {
 		int index = 0;
 
 		for (int i = 0; i < 50000; i++) {
-			addCommuter(population, index++, 30, "urban", "work").getAttributes()
+			addCommuter(population, index++, 30, "urbancore", "work").getAttributes()
 					.putAttribute(PubliBikeMembership.INCOME_ATTRIBUTE, 3000.0);
-			addCommuter(population, index++, 31, "urban", "work").getAttributes()
+			addCommuter(population, index++, 31, "urbancore", "work").getAttributes()
 					.putAttribute(PubliBikeMembership.INCOME_ATTRIBUTE, 9000.0);
 		}
 
@@ -219,8 +219,8 @@ public class TestPubliBikeMembership {
 				PubliBikeMembership.Profile.COMMUTER_INCOME, 3);
 
 		// 2% of 100000 = 2000 members, split 1:3 by income
-		int low = countMembers(population, 30, 30, "urban");
-		int high = countMembers(population, 31, 31, "urban");
+		int low = countMembers(population, 30, 30, "urbancore");
+		int high = countMembers(population, 31, 31, "urbancore");
 		assertEquals(2000.0, low + high, 200.0);
 		assertEquals(3.0, (double) high / low, 0.5);
 	}
@@ -231,8 +231,8 @@ public class TestPubliBikeMembership {
 		Population second = PopulationUtils.createPopulation(ConfigUtils.createConfig());
 
 		for (int i = 0; i < 5000; i++) {
-			addCommuter(first, i, 20 + i % 50, "urban", i % 2 == 0 ? "work" : "shop");
-			addCommuter(second, i, 20 + i % 50, "urban", i % 2 == 0 ? "work" : "shop");
+			addCommuter(first, i, 20 + i % 50, "urbancore", i % 2 == 0 ? "work" : "shop");
+			addCommuter(second, i, 20 + i % 50, "urbancore", i % 2 == 0 ? "work" : "shop");
 		}
 
 		PubliBikeMembership.assign(first, new PubliBikeMembership.Rates(), 42);
